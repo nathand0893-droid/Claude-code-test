@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PTO Planner</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f0f2f5;
+      color: #1a1a2e;
+      min-height: 100vh;
+    }
+
+    /* Header */
+    .header {
+      background: #1a1a2e;
+      color: white;
+      padding: 0 24px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+    .header-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+    .header-logo .dot {
+      width: 10px; height: 10px;
+      background: #6366f1;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .header-user {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+    }
+    .avatar {
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      background: #6366f1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 13px;
+      color: white;
+      flex-shrink: 0;
+    }
+
+    /* Layout */
+    .layout {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 20px;
+      padding: 20px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    /* Sidebar */
+    .sidebar { display: flex; flex-direction: column; gap: 16px; }
+
+    .card {
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.07);
+    }
+
+    .card-title {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #888;
+      margin-bottom: 16px;
+    }
+
+    /* Balance Card */
+    .balance-numbers {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .balance-item { text-align: center; }
+    .balance-value {
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1;
+    }
+    .balance-label {
+      font-size: 11px;
+      color: #999;
+      margin-top: 4px;
+      font-weight: 500;
+    }
+    .balance-value.total { color: #1a1a2e; }
+    .balance-value.used { color: #f59e0b; }
+    .balance-value.remaining { color: #10b981; }
+
+    .progress-bar {
+      height: 8px;
+      background: #f0f2f5;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #6366f1, #ec4899);
+      border-radius: 99px;
+      transition: width 0.4s ease;
+    }
+    .progress-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #bbb;
+      margin-top: 6px;
+    }
+
+    /* Team List */
+    .team-list { display: flex; flex-direction: column; gap: 10px; }
+    .team-member {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .team-member:hover { background: #f8f9fb; }
+    .team-member.active { background: #f0f0ff; }
+    .member-info { flex: 1; min-width: 0; }
+    .member-name { font-size: 13px; font-weight: 600; }
+    .member-role { font-size: 11px; color: #999; }
+    .member-days {
+      font-size: 12px;
+      font-weight: 700;
+      color: #888;
+      white-space: nowrap;
+    }
+    .color-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* Calendar */
+    .calendar-card { flex: 1; }
+    .calendar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .calendar-title {
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .nav-btns { display: flex; gap: 6px; }
+    .nav-btn {
+      width: 34px; height: 34px;
+      border: 1px solid #e5e7eb;
+      background: white;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+      display: flex; align-items: center; justify-content: center;
+      color: #555;
+      transition: all 0.15s;
+    }
+    .nav-btn:hover { background: #f0f0ff; border-color: #6366f1; color: #6366f1; }
+
+    .today-btn {
+      padding: 0 14px;
+      height: 34px;
+      border: 1px solid #e5e7eb;
+      background: white;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      color: #555;
+      transition: all 0.15s;
+    }
+    .today-btn:hover { background: #f0f0ff; border-color: #6366f1; color: #6366f1; }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 2px;
+    }
+    .cal-day-header {
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: #999;
+      padding: 8px 0;
+      letter-spacing: 0.5px;
+    }
+    .cal-day-header.weekend { color: #ccc; }
+
+    .cal-day {
+      min-height: 88px;
+      border-radius: 10px;
+      padding: 8px;
+      cursor: pointer;
+      transition: all 0.15s;
+      position: relative;
+      border: 2px solid transparent;
+    }
+    .cal-day:hover:not(.empty):not(.weekend) { background: #f0f0ff; border-color: #c7d2fe; }
+    .cal-day.empty { cursor: default; }
+    .cal-day.weekend { cursor: default; background: transparent; }
+    .cal-day.today .day-number {
+      background: #1a1a2e;
+      color: white;
+      border-radius: 50%;
+      width: 26px; height: 26px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .cal-day.my-pto {
+      background: #eef2ff;
+      border-color: #6366f1;
+    }
+    .cal-day.my-pto:hover { background: #e0e7ff; }
+
+    .day-number {
+      font-size: 13px;
+      font-weight: 600;
+      color: #333;
+      width: 26px; height: 26px;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 4px;
+    }
+    .cal-day.weekend .day-number { color: #ccc; }
+    .cal-day.other-month .day-number { color: #ddd; }
+
+    .pto-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
+      margin-top: 2px;
+    }
+    .pto-badge {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 5px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      color: white;
+      white-space: nowrap;
+      max-width: 100%;
+      overflow: hidden;
+    }
+    .my-pto-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: #6366f1;
+      margin-top: 2px;
+    }
+
+    /* Legend */
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid #f0f2f5;
+      flex-wrap: wrap;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #777;
+    }
+    .legend-box {
+      width: 14px; height: 14px;
+      border-radius: 4px;
+      border: 2px solid transparent;
+    }
+    .legend-box.my-pto { background: #eef2ff; border-color: #6366f1; }
+    .legend-box.today { background: #1a1a2e; border-radius: 50%; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #1a1a2e;
+      color: white;
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+      animation: slide-in 0.2s ease;
+      z-index: 100;
+    }
+    @keyframes slide-in {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    @media (max-width: 768px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useEffect, useCallback } = React;
+
+    const MONTHS = ['January','February','March','April','May','June',
+                    'July','August','September','October','November','December'];
+    const DAY_HEADERS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+    const TOTAL_PTO = 20;
+
+    const TEAM = [
+      { id: 1, name: 'Alex Chen',      role: 'Engineering', color: '#6366f1',
+        ptoDays: ['2026-03-17','2026-03-18','2026-03-19','2026-04-07','2026-04-08','2026-05-04','2026-05-05'] },
+      { id: 2, name: 'Sarah Kim',       role: 'Design',      color: '#ec4899',
+        ptoDays: ['2026-03-24','2026-03-25','2026-04-14','2026-04-15','2026-04-16','2026-04-17','2026-04-20','2026-05-18'] },
+      { id: 3, name: 'Marcus Johnson',  role: 'Product',     color: '#f59e0b',
+        ptoDays: ['2026-03-30','2026-03-31','2026-04-01','2026-04-02','2026-04-29','2026-04-30'] },
+      { id: 4, name: 'Emma Davis',      role: 'Engineering', color: '#10b981',
+        ptoDays: ['2026-04-21','2026-04-22','2026-04-23','2026-05-11','2026-05-12','2026-05-13','2026-05-14','2026-05-15'] },
+    ];
+
+    const fmt = (y, m, d) =>
+      `${y}-${String(m + 1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+
+    const isWeekend = (y, m, d) => {
+      const dow = new Date(y, m, d).getDay();
+      return dow === 0 || dow === 6;
+    };
+
+    const countWeekdays = (dates) =>
+      dates.filter(d => {
+        const dt = new Date(d);
+        const dow = dt.getUTCDay();
+        return dow !== 0 && dow !== 6;
+      }).length;
+
+    function Avatar({ name, color, size = 34 }) {
+      const initials = name === 'You' ? 'ME' : name.split(' ').map(w => w[0]).join('').slice(0, 2);
+      return (
+        <div className="avatar" style={{ background: color, width: size, height: size, fontSize: size * 0.38 }}>
+          {initials}
+        </div>
+      );
+    }
+
+    function BalanceCard({ usedDays }) {
+      const remaining = TOTAL_PTO - usedDays;
+      const pct = Math.min(100, (usedDays / TOTAL_PTO) * 100);
+      return (
+        <div className="card">
+          <div className="card-title">My PTO Balance</div>
+          <div className="balance-numbers">
+            <div className="balance-item">
+              <div className="balance-value total">{TOTAL_PTO}</div>
+              <div className="balance-label">Total</div>
+            </div>
+            <div className="balance-item">
+              <div className="balance-value used">{usedDays}</div>
+              <div className="balance-label">Planned</div>
+            </div>
+            <div className="balance-item">
+              <div className="balance-value remaining">{remaining}</div>
+              <div className="balance-label">Remaining</div>
+            </div>
+          </div>
+          <div className="progress-bar">
+            <div className="progress-fill" style={{ width: `${pct}%` }} />
+          </div>
+          <div className="progress-labels">
+            <span>0 days</span>
+            <span>{TOTAL_PTO} days</span>
+          </div>
+        </div>
+      );
+    }
+
+    function TeamList({ team, activeIds, onToggle }) {
+      return (
+        <div className="card">
+          <div className="card-title">Team</div>
+          <div className="team-list">
+            {team.map(m => (
+              <div
+                key={m.id}
+                className={`team-member${activeIds.includes(m.id) ? ' active' : ''}`}
+                onClick={() => onToggle(m.id)}
+              >
+                <div className="color-dot" style={{ background: m.color }} />
+                <Avatar name={m.name} color={m.color} size={30} />
+                <div className="member-info">
+                  <div className="member-name">{m.name}</div>
+                  <div className="member-role">{m.role}</div>
+                </div>
+                <div className="member-days">{countWeekdays(m.ptoDays)}d</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    function Calendar({ year, month, myPtoDays, team, visibleTeamIds, onToggleDay }) {
+      const today = new Date();
+      const todayStr = fmt(today.getFullYear(), today.getMonth(), today.getDate());
+
+      const firstDow = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+      // Build cells (pad start)
+      const cells = [];
+      for (let i = 0; i < firstDow; i++) cells.push(null);
+      for (let d = 1; d <= daysInMonth; d++) cells.push(d);
+
+      const visibleTeam = team.filter(m => visibleTeamIds.includes(m.id));
+
+      return (
+        <div>
+          <div className="cal-grid">
+            {DAY_HEADERS.map((h, i) => (
+              <div key={h} className={`cal-day-header${i === 0 || i === 6 ? ' weekend' : ''}`}>{h}</div>
+            ))}
+            {cells.map((d, i) => {
+              if (d === null) return <div key={`e${i}`} className="cal-day empty" />;
+
+              const dateStr = fmt(year, month, d);
+              const weekend = isWeekend(year, month, d);
+              const isToday = dateStr === todayStr;
+              const isMyPto = myPtoDays.includes(dateStr);
+              const teamHere = visibleTeam.filter(m => m.ptoDays.includes(dateStr));
+
+              let cls = 'cal-day';
+              if (weekend) cls += ' weekend';
+              if (isToday) cls += ' today';
+              if (isMyPto) cls += ' my-pto';
+
+              return (
+                <div
+                  key={dateStr}
+                  className={cls}
+                  onClick={() => !weekend && onToggleDay(dateStr)}
+                  title={weekend ? '' : isMyPto ? 'Click to remove PTO' : 'Click to add PTO'}
+                >
+                  <div className="day-number">{d}</div>
+                  {isMyPto && <div className="my-pto-label">You</div>}
+                  <div className="pto-badges">
+                    {teamHere.map(m => (
+                      <div key={m.id} className="pto-badge" style={{ background: m.color }}>
+                        {m.name.split(' ')[0]}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="legend">
+            <div className="legend-item">
+              <div className="legend-box my-pto" />
+              <span>Your PTO</span>
+            </div>
+            <div className="legend-item">
+              <div className="legend-box today" />
+              <span>Today</span>
+            </div>
+            {team.map(m => (
+              <div key={m.id} className="legend-item">
+                <div className="legend-box" style={{ background: m.color, border: 'none', borderRadius: 4 }} />
+                <span>{m.name.split(' ')[0]}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    function App() {
+      const now = new Date();
+      const [year, setYear]   = useState(now.getFullYear());
+      const [month, setMonth] = useState(now.getMonth());
+      const [myPtoDays, setMyPtoDays] = useState(['2026-03-26','2026-03-27','2026-04-13']);
+      const [visibleTeam, setVisibleTeam] = useState(TEAM.map(m => m.id));
+      const [toast, setToast] = useState(null);
+
+      const showToast = (msg) => {
+        setToast(msg);
+        setTimeout(() => setToast(null), 2000);
+      };
+
+      const prevMonth = () => {
+        if (month === 0) { setYear(y => y - 1); setMonth(11); }
+        else setMonth(m => m - 1);
+      };
+      const nextMonth = () => {
+        if (month === 11) { setYear(y => y + 1); setMonth(0); }
+        else setMonth(m => m + 1);
+      };
+      const goToday = () => { setYear(now.getFullYear()); setMonth(now.getMonth()); };
+
+      const toggleDay = (dateStr) => {
+        setMyPtoDays(prev => {
+          if (prev.includes(dateStr)) {
+            showToast('PTO removed');
+            return prev.filter(d => d !== dateStr);
+          } else {
+            const used = countWeekdays(prev);
+            if (used >= TOTAL_PTO) { showToast('No PTO days remaining!'); return prev; }
+            showToast('PTO added');
+            return [...prev, dateStr];
+          }
+        });
+      };
+
+      const toggleTeamMember = (id) => {
+        setVisibleTeam(prev =>
+          prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
+        );
+      };
+
+      const usedDays = countWeekdays(myPtoDays);
+
+      return (
+        <>
+          <div className="header">
+            <div className="header-logo">
+              <span className="dot" />
+              PTO Planner
+            </div>
+            <div className="header-user">
+              <Avatar name="You" color="#6366f1" size={34} />
+              <span style={{ fontWeight: 500 }}>Jordan Lee</span>
+            </div>
+          </div>
+
+          <div className="layout">
+            <div className="sidebar">
+              <BalanceCard usedDays={usedDays} />
+              <TeamList team={TEAM} activeIds={visibleTeam} onToggle={toggleTeamMember} />
+            </div>
+
+            <div className="card calendar-card">
+              <div className="calendar-header">
+                <div className="calendar-title">{MONTHS[month]} {year}</div>
+                <div className="nav-btns">
+                  <button className="today-btn" onClick={goToday}>Today</button>
+                  <button className="nav-btn" onClick={prevMonth}>&#8249;</button>
+                  <button className="nav-btn" onClick={nextMonth}>&#8250;</button>
+                </div>
+              </div>
+              <Calendar
+                year={year}
+                month={month}
+                myPtoDays={myPtoDays}
+                team={TEAM}
+                visibleTeamIds={visibleTeam}
+                onToggleDay={toggleDay}
+              />
+            </div>
+          </div>
+
+          {toast && <div className="toast">{toast}</div>}
+        </>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
